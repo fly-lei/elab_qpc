@@ -1,0 +1,26 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "🛠️ 1. 编译 STM32 固件",
+            "type": "shell",
+            "command": "rm -rf build_stm32 && cmake -B build_stm32 -DBUILD_SIMULATOR=OFF ; cmake --build build_stm32 -j4",
+            "group": "build", // ✨ 已经去掉了默认属性
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "🛠️ 2. 编译 Linux 仿真",
+            "type": "shell",
+            "command": "rm -rf build_sim && cmake -B build_sim -DBUILD_SIMULATOR=ON ; cmake --build build_sim -j4",
+            "group": "build",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "⚡ 3. 烧录固件到单片机 (不用调调试器)",
+            "type": "shell",
+            "command": "openocd -f interface/cmsis-dap.cfg -f target/stm32f4x.cfg -c 'program build_stm32/test.elf.elf verify reset exit'",
+            "group": "build",  // ✨ 加上这一行，它就会出现在 Ctrl+Shift+B 的菜单里了！
+            "problemMatcher": []
+        }
+    ]
+}

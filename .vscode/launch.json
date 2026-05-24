@@ -1,0 +1,44 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        // ==========================================
+        // 💻 配置二：Linux PC 软件在环仿真 (指向 build_sim)
+        // ==========================================
+        {
+            "name": "Linux 仿真调试",  // 名字尽量简单，不要有特殊符号
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build_sim/test.elf", // 指向仿真构建目录
+            "args": [],
+            "stopAtEntry": true,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "为 gdb 启用整齐打印",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        // ==========================================
+        // 🔥 配置一：STM32 硬件调试 (指向 build_stm32)
+        // ==========================================
+        {
+            "name": "STM32 硬件调试",
+            "type": "cortex-debug",
+            "request": "launch",
+            "executable": "${workspaceFolder}/build_stm32/test.elf.elf", // 指向 STM32 构建目录
+            "servertype": "openocd",
+            "configFiles": [
+                "interface/cmsis-dap.cfg",
+                "target/stm32f4x.cfg"
+            ],
+            "gdbPath": "gdb-multiarch",
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "none"
+        }
+    ]
+}
