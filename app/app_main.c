@@ -12,6 +12,17 @@ extern void led_hw_init(void);
 extern void Blinky_ctor(void); 
 extern QActive * const AO_Blinky;
 
+
+#include "elab_led_stm32.h"
+
+/* * 只需要这三行代码！ 
+ * 系统一上电，这 3 个 LED 就会全部自动注册到你的 eLab 设备表里！
+ */
+REGISTER_LED(led_status, GPIOB, GPIO_PIN_2,  EXPORT_DRVIVER); // 状态灯
+// REGISTER_LED(led_error,  GPIOA, GPIO_PIN_5,  EXPORT_DRVIVER); // 报警灯
+REGISTER_LED(led_power,  GPIOC, GPIO_PIN_5, EXPORT_DRVIVER); // 电源灯
+
+
 // 2. 跨平台的统一启动总闸
 void App_System_Start(void) {
     // 第一步：初始化 QP 框架的基础设施

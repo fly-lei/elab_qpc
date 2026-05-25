@@ -33,7 +33,7 @@ void Blinky_ctor(void) {
 static QState Blinky_initial(Blinky * const me, void const * const par) {
     (void)par;
     // 寻找 VFS 设备节点
-    me->led_dev = elab_device_find("led_status");
+    me->led_dev = elab_device_find("led_power");
     /* 🔴 探针 1：看状态机是否被启动，设备指针是否为空 */
     // printf(">>> DEBUG [AO]: Blinky_initial entered! led_dev = %p\n", (void*)me->led_dev);
     if (me->led_dev) {

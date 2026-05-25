@@ -1,45 +1,39 @@
-// elab/bsp_stm32/elab_led_stm32.c
-#include "elab_device.h"
-#include "gpio.h" // CubeMX 生成的头文件 (安全隔离区)
+#include "elab_led_stm32.h"
 #include <stdbool.h>
 
-static elab_device_t led_device;
+/* enable 接口 */
 static elab_err_t led_enable(elab_device_t *dev, bool status) {
-
     return ELAB_OK;
 }
 
-
-/* STM32 下的真实写操作：操作寄存器/HAL库 */
-
+/* write 接口 */
 static int led_write(elab_device_t *dev, uint32_t pos, const void *buffer, uint32_t size) {
     bool state = *(bool *)buffer;
-    // 假设你的 LED 接在 PB2 上
-    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, state ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    
+    /* ✨ 魔法操作：因为 dev 是 elab_led_inst_t 的第一个成员，
+     * 所以可以直接把基类指针“强转”回具体的实例指针，从而获取到硬件引脚！
+     */
+    elab_led_inst_t *led_inst = (elab_led_inst_t *)dev;
+    
+    /* 动态操作实例对应的 port 和 pin */
+    HAL_GPIO_WritePin(led_inst->port, led_inst->pin, state ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    
     return size;
 }
 
-static  const elab_dev_ops_t led_ops = {
-    .enable = led_enable,  /* 填补空缺，消灭断言炸弹！ */
+/* 统一的操作方法表 */
+static const elab_dev_ops_t led_ops = {
+    .enable = led_enable,
     .write  = led_write
 };
 
-
-
-/* 如果有 eLab 的链接器魔法，这里可以用 INIT_EXPORT */
- void led_hw_init(void) {
+/* 统一的底层注册入口 */
+void elab_led_core_register(elab_led_inst_t *inst, elab_device_attr_t *attr) {
     /* 1. 绑定操作接口 */
-    led_device.ops = &led_ops;
+    inst->dev.ops = &led_ops;
     
-    /* 2. 构造属性 */
-    static elab_device_attr_t attr = {
-        .name = "led_status",
-        .sole = false          /* 设为独占设备 */
-    };
-    
-    /* 3. 调用 2 个参数的注册函数 */
-    elab_device_register(&led_device, &attr);
+    /* 2. 调用 eLab 框架的注册接口 
+     * 将 (elab_device_t *) 传进去是安全的，因为它是结构体的首地址
+     */
+    elab_device_register((elab_device_t *)inst, attr);
 }
-
-// ✨ 关键行：只需这句，系统启动时就会自动调用 led_hw_init
-ELAB_INIT_EXPORT(led_hw_init,EXPORT_DRVIVER);
