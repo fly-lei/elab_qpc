@@ -78,13 +78,13 @@ SECTIONS
     . = ALIGN(4);
   } >FLASH
   /* 必须包含这一段：把所有 elab_init 段放在一起 */
-    .elab_init_table :
+   .elab_init_table :
     {
         . = ALIGN(4);
-        KEEP(*(.elab_init_table)) /* KEEP 很重要，防止编译器认为这块内存没用而删除 */
-        _elab_init_start = .;
-        KEEP(*(SORT(.elab_init_table.*))) /* 按顺序排序 */
-        _elab_init_end = .;
+        _elab_init_start = .;           /* 1. 先定义开始标记 */
+        KEEP(*(.elab_init_table))       /* 2. 放入数据 */
+        KEEP(*(SORT(.elab_init_table.*))) 
+        _elab_init_end = .;             /* 3. 再定义结束标记 */
         . = ALIGN(4);
     } >FLASH
   /* The program code and other data goes into FLASH */

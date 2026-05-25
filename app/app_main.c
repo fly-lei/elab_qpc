@@ -24,9 +24,9 @@ void App_System_Start(void) {
     // QS_OBJ_DICTIONARY(...);
     // QS_FUN_DICTIONARY(...);
 #endif
-// #if defined(__linux__)
+#if defined(__linux__)
     led_hw_init();
-// #endif
+#endif
     // 第三步：✨ 构造并真正启动我们的 LED 状态机！
     Blinky_ctor(); /* 构造（必须在 start 之前） */
     

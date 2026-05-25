@@ -13,7 +13,8 @@
 #include "elab_config.h"
 #include "elab_port.h"
 #include "elab_device.h"
-
+#define INT8_MIN (-128)
+static int8_t export_level_max = INT8_MIN;
 /* 为了防止上层 elab.h 缺失导致编译失败，我们在此处显式声明函数指针类型 */
 typedef void (*elab_init_fn_t)(void);
 
@@ -23,7 +24,8 @@ static void _add_device(elab_device_t *me);
 /* private variables -------------------------------------------------------- */
 static uint32_t _edf_device_count = 0;
 static elab_device_t *_edf_table[ELAB_DEV_NUM_MAX];
-
+static uint32_t count_export_init = 0;
+static elab_export_t *export_init_table = NULL;
 /* 
  * 巧妙的跨平台线程/上下文获取映射
  */
@@ -260,29 +262,100 @@ static void _add_device(elab_device_t *me)
  * 引入链接脚本中强行预留的起止地址符号。
  * 使用 __attribute__((weak)) 允许在没有对应 ld 脚本的 Linux 仿真环境下也能安全编译通过。
  */
-extern elab_init_fn_t _elab_init_start __attribute__((weak));
-extern elab_init_fn_t _elab_init_end __attribute__((weak));
+extern elab_export_t _elab_init_start __attribute__((weak));
+extern elab_export_t _elab_init_end __attribute__((weak));
+
+
+
+// // 假设这是你们遍历段的入口
+// extern const elab_export_t _elab_export_start;
+// extern const elab_export_t _elab_export_end;
+
+
+/**
+  * @brief  eLab null exporting function.
+  * @retval None
+  */
+static void module_null_init(void)
+{
+    /* NULL */
+}
+ELAB_INIT_EXPORT(module_null_init, 0);
+/**
+  * @brief  Get the init export table.
+  */
+static void _get_init_export_table(void)
+{
+    elab_export_t *func_block = (elab_export_t *)&init_module_null_init;
+    elab_pointer_t address_last;
+    
+    while (1)
+    {
+        address_last = ((elab_pointer_t)func_block - sizeof(elab_export_t));
+        elab_export_t *table = (elab_export_t *)address_last;
+        if (table->magic_head != EXPORT_ID_INIT ||
+            table->magic_tail != EXPORT_ID_INIT)
+        {
+            break;
+        }
+        func_block = table;
+    }
+    export_init_table = func_block;
+
+    uint32_t i = 0;
+    while (1)
+    {
+        if (export_init_table[i].magic_head == EXPORT_ID_INIT &&
+            export_init_table[i].magic_tail == EXPORT_ID_INIT)
+        {
+            if (export_init_table[i].level > export_level_max)
+            {
+                export_level_max = export_init_table[i].level;
+            }
+            i ++;
+        }
+        else
+        {
+            break;
+        }
+    }
+    count_export_init = i;
+}
+
+/**
+  * @brief  eLab init exporting function executing.
+  * @retval None
+  */
+static void _init_func_execute(int8_t level)
+{
+    /* Execute the poll function in the specific level. */
+    for (uint32_t i = 0; i < count_export_init; i ++)
+    {
+        if (export_init_table[i].level == level)
+        {
+            if (!export_init_table[i].exit)
+            {
+                if (level != EXPORT_UNIT_TEST)
+                {
+                    // printf("Export init %s." STR_ENTER, export_init_table[i].name);
+                }
+                ((void (*)(void))export_init_table[i].func)();
+            }
+        }
+    }
+}
 
 void eLab_InitAll(void) 
 {
+    #if defined(__linux__)
     ELAB_LOG_I("设备自动初始化引擎启动...");
-    
-    /* 弱符号校验：如果处于 Linux 无自定义 ld 脚本环境，这里的指针会是 NULL */
-    if (&_elab_init_start != NULL) 
+     ELAB_LOG_I("SIL 仿真环境：自动注册已跳过，请在 main 中手动初始化虚拟设备。");
+    #else
+     _get_init_export_table();
+        for (uint8_t level = 0; level <= export_level_max; level ++)
     {
-        elab_init_fn_t *fn = &_elab_init_start;
-        while (fn < &_elab_init_end) 
-        {
-            if (*fn != NULL) 
-            {
-                (*fn)(); /* 执行具体的驱动注册函数 */
-            }
-            fn++;
-        }
-        ELAB_LOG_I("硬件底层注册完毕。");
-    } 
-    else 
-    {
-        ELAB_LOG_I("SIL 仿真环境：自动注册已跳过，请在 main 中手动初始化虚拟设备。");
+        _init_func_execute(level);
     }
+    #endif
+
 }

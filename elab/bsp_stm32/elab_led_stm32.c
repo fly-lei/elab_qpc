@@ -40,3 +40,6 @@ static  const elab_dev_ops_t led_ops = {
     /* 3. 调用 2 个参数的注册函数 */
     elab_device_register(&led_device, &attr);
 }
+
+// ✨ 关键行：只需这句，系统启动时就会自动调用 led_hw_init
+ELAB_INIT_EXPORT(led_hw_init,EXPORT_DRVIVER);

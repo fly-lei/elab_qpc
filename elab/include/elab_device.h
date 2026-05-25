@@ -19,6 +19,81 @@
 extern "C" {
 #endif
 
+/* public define ------------------------------------------------------------ */
+#define EXPORT_ID_INIT                  (0xa5a5a5a5)
+#define EXPORT_ID_POLL                  (0xbeefbeef)
+
+/* public define ------------------------------------------------------------ */
+enum elab_export_level
+{
+    EXPORT_POLL                         = -2,
+    EXPORT_UNIT_TEST                    = -1,
+    EXPORT_LEVEL_BSP                    = 0,
+    EXPORT_LEVEL_HW_INDEPNEDENT         = 0,
+    EXPORT_DRVIVER                      = 1,
+    EXPORT_MIDWARE                      = 2,
+    EXPORT_DEVICE                       = 3,
+    EXPORT_APP                          = 4,
+    EXPORT_USER                         = 5,
+};
+
+// typedef void (*elab_export_t)(void);
+
+typedef struct elab_export
+{
+    uint32_t magic_head;
+    const char *name;
+    void *func;
+    void *data;
+    bool exit;
+    int8_t level;
+    uint8_t type;
+    uint32_t period_ms;
+#if defined(_WIN32)
+    uint32_t temp[9];
+#elif defined(__linux__)
+    uint32_t temp[4];
+#endif
+    uint32_t magic_tail;
+} elab_export_t;
+
+#define ELAB_INIT_EXPORT(_func, _level)                                             \
+    ELAB_USED const elab_export_t init_##_func \
+    __attribute__((section(".elab_init_table"), used)) =\
+    {                                                                          \
+        .name = #_func,                                                        \
+        .func = (void *)&_func,                                                \
+        .level = _level,                                                       \
+        .exit = false,                                                         \
+        .magic_head = EXPORT_ID_INIT,                                          \
+        .magic_tail = EXPORT_ID_INIT,                                          \
+    }
+
+/**
+  * @brief  Exiting function exporting macro.
+  * @param  _func   The polling function.
+  * @param  _level  The export level, [0, 127].
+  * @retval None.
+//   */
+// #define EXIT_EXPORT(_func, _level)                                             \
+//     ELAB_USED const elab_export_t exit_##_func ELAB_SECTION("elab_export") =   \
+//     {                                                                          \
+//         .name = #_func,                                                        \
+//         .func = (void *)&_func,                                                \
+//         .level = _level,                                                       \
+//         .exit = true,                                                          \
+//         .magic_head = EXPORT_ID_INIT,                                          \
+//         .magic_tail = EXPORT_ID_INIT,                                          \
+//     }
+
+// elab_init.h
+
+
+// #define ELAB_INIT_EXPORT(fn) \
+//     static const elab_init_fn_t _init_##fn \
+//     __attribute__((section(".elab_init_table"), used)) = fn
+
+
 /* public config ------------------------------------------------------------ */
 
 #define ELAB_DEV_PALTFORM               ELAB_PALTFORM_RTOS
